@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DRAGTIME</title>
+<style>
+:root{--bg:#000;--card:#141414;--line:#2b2b2b;--red:#e10600;--red2:#ff3b30;--txt:#f4f4f4;--mut:#8d8d8d;--ok:#35d07f;--warn:#f5c518;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+#root{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logo{font-weight:900;font-style:italic;font-size:24px;letter-spacing:1px}
+.logo b{color:var(--red)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mut);background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.ok{background:var(--ok)}.dot.mid{background:var(--warn)}.dot.bad{background:var(--red2)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{border:0;border-radius:9px;background:transparent;color:var(--mut);font:700 16px inherit;font-family:inherit;padding:12px 0;min-height:48px}
+.seg button.on{background:var(--red);color:#fff}
+.seg button:disabled{opacity:.45}
+.stat{text-align:center;margin:8px 0 0}
+.badge{display:inline-block;font-weight:800;letter-spacing:3px;font-size:15px;padding:6px 16px;border-radius:8px;border:2px solid var(--line);color:var(--mut)}
+.badge.WAITING{color:var(--warn);border-color:var(--warn);animation:bl 1s infinite}
+.badge.RUNNING{color:#fff;background:var(--red);border-color:var(--red)}
+.badge.FINISH{color:var(--ok);border-color:var(--ok)}
+@keyframes bl{50%{opacity:.35}}
+.timer{font-size:clamp(74px,25vw,118px);font-weight:900;font-style:italic;line-height:1;text-align:center;margin:14px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.timer.FINISH{color:var(--red2)}
+.bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--red);width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.box .n{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.box .u{color:var(--mut);font-size:13px}
+.btn{width:100%;min-height:64px;border:0;border-radius:14px;font:900 22px inherit;font-family:inherit;letter-spacing:2px;color:#fff;background:var(--red);margin-bottom:10px}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:var(--card);border:1px solid var(--line);font-size:16px;min-height:52px;letter-spacing:1px}
+.btn.gas{background:#2a2a2a;border:1px dashed var(--warn);color:var(--warn);font-size:18px;min-height:56px}
+.btn:disabled{opacity:.35}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res{background:linear-gradient(180deg,#1c0705,var(--card));border:1px solid var(--red);border-radius:14px;padding:14px;text-align:center;margin-bottom:10px}
+.res .et{font-size:56px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--mut);line-height:1.5;margin:8px 2px}
+.warn{color:var(--warn)}
+h2{font-size:16px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.link{background:none;border:0;color:var(--red2);font:600 13px inherit;font-family:inherit;padding:8px}
+.item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.item .et2{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;min-width:96px}
+.item .meta{flex:1;font-size:12px;color:var(--mut);line-height:1.4}
+.tag{font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);margin-left:4px}
+.tag.best{color:var(--ok);border-color:var(--ok)}
+.x{background:none;border:0;color:var(--mut);font-size:22px;min-width:40px;min-height:40px}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:18px;border:1px dashed var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h = React.createElement, { useState, useEffect, useRef, useCallback } = React;
+const KEY = 'dragtime_hist_v1';
+const BASE_LAT = -6.2, BASE_LON = 106.8;
+function hav(a, b, c, d) {
+  const p = Math.PI / 180, x = (c - a) * p, y = (d - b) * p * Math.cos((a + c) / 2 * p);
+  return 6371000 * Math.sqrt(x * x + y * y);
+}
+function load() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : []; } catch (e) { return []; } }
+function store(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+const fmt = t => Math.max(0, t).toFixed(3).padStart(6, '0');
+
+function App() {
+  const [mode, setMode] = useState('sim');
+  const [dist, setDist] = useState(201);
+  const [st, setSt] = useState('IDLE');
+  const [disp, setDisp] = useState({ t: 0, d: 0, v: 0 });
+  const [gps, setGps] = useState({ s: 'off', acc: null });
+  const [result, setResult] = useState(null);
+  const [hist, setHist] = useState(load);
+  const [saved, setSaved] = useState(false);
+  const E = useRef({ st: 'IDLE', ref: null, prev: null, t0: 0, target: 201, vmax: 0, last: { d: 0, v: 0 } });
+  const sim = useRef({ on: false, t0: 0, vmax: 46, tau: 4.6, d: 0 });
+
+  // Mesin pengukuran: dipakai bersama oleh simulasi dan GPS
+  const feed = useCallback(s => {
+    const e = E.current;
+    if (e.st !== 'WAITING' && e.st !== 'RUNNING') return;
+    if (!e.ref) { e.ref = { lat: s.lat, lon: s.lon }; e.prev = { t: s.t, d: 0, lat: s.lat, lon: s.lon }; return; }
+    const d = hav(e.ref.lat, e.ref.lon, s.lat, s.lon);
+    let v = s.speed;
+    if (v == null || isNaN(v)) v = hav(e.prev.lat, e.prev.lon, s.lat, s.lon) / Math.max((s.t - e.prev.t) / 1000, 0.05);
+    e.last = { d: e.st === 'RUNNING' ? d : 0, v };
+    if (e.st === 'WAITING') {
+      if (v >= 1.5 && d >= 0.3) {
+        // AUTO START: perkiraan titik mulai dihitung mundur dari percepatan awal
+        e.t0 = s.t - Math.min(2 * d / v * 1000, s.t - e.prev.t);
+        e.st = 'RUNNING'; e.vmax = 0; setSt('RUNNING');
+      } else {
+        // selama menunggu, titik acuan mengikuti posisi diam agar drift GPS tidak terhitung
+        e.ref = { lat: s.lat, lon: s.lon };
+        e.prev = { t: s.t, d: 0, lat: s.lat, lon: s.lon };
+        return;
+      }
+    }
+    e.vmax = Math.max(e.vmax, v * 3.6);
+    if (d >= e.target) {
+      // AUTO FINISH: waktu garis finish diinterpolasi antara dua sampel
+      const k = (e.target - e.prev.d) / Math.max(d - e.prev.d, 0.001);
+      const tf = e.prev.t + k * (s.t - e.prev.t);
+      const et = (tf - e.t0) / 1000;
+      e.st = 'FINISH'; sim.current.on = false;
+      setSt('FINISH');
+      setDisp({ t: et, d: e.target, v: v * 3.6 });
+      setResult({ et, dist: e.target, trap: v * 3.6, vmax: e.vmax, mode: e.mode });
+      return;
+    }
+    e.prev = { t: s.t, d, lat: s.lat, lon: s.lon };
+  }, []);
+
+  // Tampilan: timer berjalan mulus lewat requestAnimationFrame
+  useEffect(() => {
+    let id;
+    const loop = () => {
+      const e = E.current;
+      if (e.st === 'RUNNING') setDisp({ t: (performance.now() - e.t0) / 1000, d: e.last.d, v: e.last.v * 3.6 });
+      else if (e.st === 'WAITING') setDisp(p => (p.v === e.last.v * 3.6 && p.t === 0 && p.d === 0) ? p : { t: 0, d: 0, v: e.last.v * 3.6 });
+      id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // Sumber data 1: SIMULASI motor (10 sampel per detik)
+  useEffect(() => {
+    if (mode !== 'sim') return;
+    const id = setInterval(() => {
+      const e = E.current;
+      if (e.st !== 'WAITING' && e.st !== 'RUNNING') return;
+      const now = performance.now(), S = sim.current;
+      let d = 0, v = 0;
+      if (S.on) {
+        const t = (now - S.t0) / 1000;
+        d = S.vmax * (t - S.tau * (1 - Math.exp(-t / S.tau)));
+        v = S.vmax * (1 - Math.exp(-t / S.tau));
+      }
+      S.d = d;
+      feed({ t: now, lat: BASE_LAT + d / 111320, lon: BASE_LON, speed: v });
+    }, 100);
+    return () => clearInterval(id);
+  }, [mode, feed]);
+
+  // Sumber data 2: GPS sungguhan lewat Geolocation API
+  useEffect(() => {
+    if (mode !== 'gps') return;
+    if (!navigator.geolocation) { setGps({ s: 'unsupported', acc: null }); return; }
+    setGps({ s: 'search', acc: null });
+    const id = navigator.geolocation.watchPosition(
+      pos => {
+        setGps({ s: 'ok', acc: pos.coords.accuracy });
+        feed({ t: pos.timestamp - performance.timeOrigin, lat: pos.coords.latitude, lon: pos.coords.longitude, speed: pos.coords.speed });
+      },
+      err => setGps({ s: err.code === 1 ? 'denied' : 'err', acc: null, msg: 'Kode ' + err.code + ': ' + (err.message || 'tanpa pesan') }),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [mode, feed]);
+
+  // Jaga layar tetap menyala saat dipakai
+  useEffect(() => {
+    let lock;
+    try { if (navigator.wakeLock && (st === 'WAITING' || st === 'RUNNING')) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); } catch (e) {}
+    return () => { try { lock && lock.release(); } catch (e) {} };
+  }, [st]);
+
+  const busy = st === 'WAITING' || st === 'RUNNING';
+  const gpsOk = mode === 'sim' || gps.s === 'ok';
+
+  const ready = () => {
+    const e = E.current;
+    e.st = 'WAITING'; e.ref = null; e.prev = null; e.target = dist; e.mode = mode; e.vmax = 0; e.last = { d: 0, v: 0 };
+    sim.current = { on: false, t0: 0, vmax: 46, tau: 4.6, d: 0 };
+    setResult(null); setSaved(false); setDisp({ t: 0, d: 0, v: 0 }); setSt('WAITING');
+  };
+  const cancel = () => {
+    const e = E.current; e.st = 'IDLE'; sim.current.on = false;
+    setSt('IDLE'); setDisp({ t: 0, d: 0, v: 0 });
+  };
+  const gas = () => {
+    const S = sim.current;
+    S.vmax = 44 + Math.random() * 8; S.tau = 4.2 + Math.random() * 1.0;
+    S.t0 = performance.now(); S.on = true;
+  };
+  const save = () => {
+    if (!result || saved) return;
+    const n = [{ id: Date.now(), at: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }), ...result }, ...hist];
+    setHist(n); store(n); setSaved(true);
+  };
+  const del = id => { const n = hist.filter(x => x.id !== id); setHist(n); store(n); };
+  const clearAll = () => { setHist([]); store([]); };
+
+  const best = {};
+  hist.forEach(x => { const k = x.dist; if (best[k] == null || x.et < best[k]) best[k] = x.et; });
+
+  const gq = gps.acc == null ? '' : gps.acc <= 5 ? 'ok' : gps.acc <= 15 ? 'mid' : 'bad';
+  let gpsText = 'Mode simulasi';
+  if (mode === 'gps') gpsText = { off: 'GPS mati', search: 'Mencari sinyal GPS...', ok: 'GPS aktif ±' + (gps.acc ? gps.acc.toFixed(0) : '?') + ' m', denied: 'Izin lokasi ditolak', err: 'GPS tidak tersedia', unsupported: 'GPS tidak didukung' }[gps.s];
+  const dotCls = mode === 'sim' ? 'ok' : gps.s === 'ok' ? gq : gps.s === 'search' ? 'mid' : 'bad';
+
+  const pct = Math.min(disp.d / dist, 1) * 100;
+
+  return h('div', null,
+    h('div', { className: 'top' },
+      h('div', { className: 'logo' }, 'DRAG', h('b', null, 'TIME')),
+      h('div', { className: 'pill' }, h('span', { className: 'dot ' + dotCls }), gpsText)
+    ),
+    h('div', { className: 'seg' },
+      h('button', { className: mode === 'sim' ? 'on' : '', disabled: busy, onClick: () => setMode('sim') }, 'Simulasi'),
+      h('button', { className: mode === 'gps' ? 'on' : '', disabled: busy, onClick: () => setMode('gps') }, 'GPS Asli')
+    ),
+    h('div', { className: 'seg' },
+      [201, 402].map(m => h('button', { key: m, className: dist === m ? 'on' : '', disabled: busy, onClick: () => setDist(m) }, m + ' m'))
+    ),
+    h('div', { className: 'stat' }, h('span', { className: 'badge ' + st }, st === 'IDLE' ? 'IDLE' : st)),
+    h('div', { className: 'timer ' + st }, fmt(disp.t)),
+    h('div', { className: 'bar' }, h('i', { style: { width: pct + '%' } })),
+    h('div', { className: 'grid' },
+      h('div', { className: 'box' }, h('div', { className: 'n' }, disp.v.toFixed(0)), h('div', { className: 'u' }, 'km/jam')),
+      h('div', { className: 'box' }, h('div', { className: 'n' }, disp.d.toFixed(1)), h('div', { className: 'u' }, 'meter dari ' + dist))
+    ),
+    st === 'IDLE' && h('button', { className: 'btn', disabled: !gpsOk, onClick: ready }, 'READY'),
+    st === 'WAITING' && mode === 'sim' && h('button', { className: 'btn gas', onClick: gas }, 'GAS MOTOR (SIMULASI)'),
+    st === 'WAITING' && h('div', { className: 'note', style: { textAlign: 'center' } }, mode === 'sim' ? 'Tekan GAS, timer mulai otomatis saat motor bergerak.' : 'Diam di garis start. Timer mulai otomatis saat motor bergerak.'),
+    busy && h('button', { className: 'btn sec', onClick: cancel }, 'BATAL'),
+    st === 'FINISH' && result && h('div', { className: 'res' },
+      h('div', { className: 'u', style: { color: 'var(--mut)', fontSize: 13 } }, 'ET ' + result.dist + ' m'),
+      h('div', { className: 'et' }, fmt(result.et)),
+      h('div', { style: { color: 'var(--mut)', fontSize: 14 } }, 'Kecepatan finish ' + result.trap.toFixed(1) + ' km/jam · maks ' + result.vmax.toFixed(1))
+    ),
+    st === 'FINISH' && h('div', { className: 'row' },
+      h('button', { className: 'btn', style: { fontSize: 17 }, disabled: saved, onClick: save }, saved ? 'TERSIMPAN' : 'SIMPAN HASIL'),
+      h('button', { className: 'btn sec', style: { minHeight: 64 }, onClick: ready }, 'READY LAGI')
+    ),
+    st === 'FINISH' && h('button', { className: 'btn sec', onClick: cancel }, 'TUTUP'),
+    mode === 'gps' && (gps.s === 'denied' || gps.s === 'err') && h('div', { className: 'note warn' }, (gps.s === 'denied' ? 'Izin lokasi ditolak atau diblokir. ' : 'GPS gagal membaca lokasi. ') + 'Detail error: ' + (gps.msg || '-') + '. Jika izin sudah diizinkan tapi tetap gagal, kemungkinan halaman ini dibatasi oleh platform artifact; gunakan file HTML yang di-hosting sendiri (HTTPS).'),
+    mode === 'gps' && gps.s === 'ok' && gps.acc > 15 && h('div', { className: 'note warn' }, 'Akurasi GPS masih rendah. Tunggu sinyal membaik di tempat terbuka sebelum READY.'),
+    h('div', { className: 'note' }, mode === 'sim' ? 'Mode simulasi hanya untuk uji alur AUTO START dan AUTO FINISH. Hasilnya bukan pengukuran nyata.' : 'GPS HP biasanya diperbarui 1 sampai 10 kali per detik dengan akurasi beberapa meter. Hasil berupa estimasi, bukan waktu resmi, dan tidak 100% akurat. Gunakan hanya di lintasan yang aman dan legal.'),
+    h('h2', null, 'Riwayat balapan', hist.length > 0 && h('button', { className: 'link', onClick: clearAll }, 'Hapus semua')),
+    hist.length === 0
+      ? h('div', { className: 'empty' }, 'Belum ada hasil. Selesaikan satu run lalu tekan Simpan hasil.')
+      : hist.map(x => h('div', { className: 'item', key: x.id },
+          h('div', { className: 'et2' }, fmt(x.et)),
+          h('div', { className: 'meta' },
+            h('div', null, x.dist + ' m', h('span', { className: 'tag' }, x.mode === 'sim' ? 'SIM' : 'GPS'), best[x.dist] === x.et && h('span', { className: 'tag best' }, 'TERBAIK')),
+            h('div', null, x.trap.toFixed(1) + ' km/jam · ' + x.at)
+          ),
+          h('button', { className: 'x', 'aria-label': 'Hapus', onClick: () => del(x.id) }, '×')
+        ))
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
