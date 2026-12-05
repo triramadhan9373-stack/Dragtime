@@ -1,0 +1,2 @@
+# Dragtime
+Menghitung time drag
